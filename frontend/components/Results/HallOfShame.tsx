@@ -1,94 +1,60 @@
 'use client';
 
-import { motion } from 'framer-motion';
 import type { RoastSession } from '@/types';
+import { SCALE, charges, grade } from '@/lib/verdict';
+import { downloadCard } from '@/lib/card';
+import CopyButton from '@/components/Share/CopyButton';
 import CommitCard from './CommitCard';
-import SummaryBar from './SummaryBar';
 
-interface Props {
-  session: RoastSession;
-  slug?: string;
-}
+export default function HallOfShame({ session }: { session: RoastSession }) {
+  const level = Math.min(10, Math.max(1, Math.round(session.averageScore)));
+  const list = charges(session.commits);
+  const isRepo = !session.repo.startsWith('@');
 
-export default function HallOfShame({ session, slug }: Props) {
   return (
-    <section
-      style={{ padding: '60px 24px 100px', maxWidth: 900, margin: '0 auto' }}
-      aria-label="Hall of Shame results"
-    >
-      {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        style={{
-          background: 'var(--bg-surface)',
-          border: '1px solid var(--border)',
-          borderRadius: 16,
-          padding: '28px 32px',
-          marginBottom: 32,
-          position: 'relative',
-          overflow: 'hidden',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-end',
-          flexWrap: 'wrap',
-          gap: 24,
-        }}
-      >
-        {/* Background watermark */}
-        <span
-          aria-hidden="true"
-          style={{
-            position: 'absolute',
-            top: '50%', left: '50%',
-            transform: 'translate(-50%, -50%)',
-            fontFamily: "'Bebas Neue', sans-serif",
-            fontSize: '6rem',
-            color: 'var(--ink-primary)',
-            opacity: 0.03,
-            letterSpacing: '0.1em',
-            pointerEvents: 'none',
-            whiteSpace: 'nowrap',
-            userSelect: 'none',
-          }}
-        >
-          HALL OF SHAME
-        </span>
-
-        <div>
-          <p style={{
-            fontFamily: "'JetBrains Mono', monospace",
-            fontSize: '0.78rem',
-            color: 'var(--fire-orange)',
-            marginBottom: 4,
-          }}>
-            github.com/{session.repo}
-          </p>
-          <h2 style={{
-            fontFamily: "'Bebas Neue', sans-serif",
-            fontSize: '2rem',
-            letterSpacing: '0.06em',
-            color: 'var(--ink-primary)',
-            margin: 0,
-          }}>
-            HALL OF SHAME
-          </h2>
+    <section aria-label="Case file">
+      <div className="case-head">
+        <div><p className="mono">Case file</p><h2>{session.repo}</h2></div>
+        <div className="stats">
+          <div><b>{session.totalCommits}</b>Reviewed</div>
+          <div><b>{session.offenses}</b>Offenses</div>
+          <div><b>{session.averageScore.toFixed(1)}</b>Shame score</div>
+          <div><b>{grade(session.averageScore)}</b>Grade</div>
         </div>
+      </div>
 
-        <SummaryBar
-          repo={session.repo}
-          totalCommits={session.totalCommits}
-          roastedCount={session.commits.length}
-          averageScore={session.averageScore}
-        />
-      </motion.div>
+      {list.length > 0 && (
+        <div className="charges">
+          <h3>Charges</h3>
+          <ul>{list.map((c) => <li key={c}>{c}</li>)}</ul>
+        </div>
+      )}
 
-      {/* Cards grid */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-        {session.commits.map((commit, i) => (
-          <CommitCard key={commit.sha} commit={commit} index={i} slug={slug} />
-        ))}
+      <div className="actions start">
+        <CopyButton className="btn" label="Copy share link" getText={() => `${window.location.origin}/r/${session.id}`} />
+        <button type="button" className="btn ghost" onClick={() => downloadCard(session)}>Download verdict card</button>
+        {isRepo && (
+          <CopyButton
+            className="btn ghost"
+            label="Copy README badge"
+            getText={() => `[![Git Verdict](${window.location.origin}/api/badge/${session.repo})](${window.location.origin})`}
+          />
+        )}
+      </div>
+      {!session.shared && <p className="note">This link only opens in the browser that created it.</p>}
+
+      <div className="layout">
+        <div>{session.commits.map((c) => <CommitCard key={c.sha} commit={c} />)}</div>
+        <aside className="board" aria-label="Commit shame scale">
+          <h3>☠ Commit shame scores</h3>
+          <ol reversed>
+            {SCALE.map((label, i) => ({ label, n: i + 1 })).reverse().map(({ label, n }) => (
+              <li key={n} className={n === level ? 'you' : undefined} aria-current={n === level || undefined}>
+                <b>{n}</b>{label}
+              </li>
+            ))}
+          </ol>
+        </aside>
       </div>
     </section>
   );

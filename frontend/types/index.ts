@@ -1,43 +1,38 @@
 export type BlazeState =
-  | 'idle'          // Hero section — arms relaxed, calm smirk, gentle float
-  | 'loading'       // Fetch / API call — arms waving fast, wide eyes, steam
-  | 'success'       // Roast complete — squint-happy, thumbs up, green ✓ badge
-  | 'error'         // API error / bad URL — X eyes, fists on hips, red ✗ badge, shake
-  | 'not-found'     // 404 page — spiral @ eyes, shrug arms, floating ? marks
-  | 'nuclear'       // Score 9–10 — mega flame, side flames, yelling mouth, pointing
-  | 'rate-limited'  // GitHub API cap — half-closed eyes, drooping arms, ZZZ float
-  | 'empty'         // No commits — hands on cheeks, orbiting magnifier
-  | 'mild'          // Score 1–3 — one brow raised, smirk, hand-on-hip
-  | 'done'          // All roasts shown — head tilted, dying flame, single tear
-  | 'roasting'      // (compat alias) — right arm pointing, roasting mode
-  | 'spicy';        // (compat alias) — score 4–6, brows furrowed
+  | 'angry'     // landing and a spicy verdict
+  | 'furious'   // repo score of 6 or more
+  | 'reading'   // loading
+  | 'happy'     // acquitted
+  | 'smug'      // a few offenses, nothing serious
+  | 'confused'  // repo or session not found
+  | 'shocked'   // no commits to judge
+  | 'sleepy';   // rate limit or mistrial
 
-export type Tier = 'mild' | 'spicy' | 'nuclear';
+export type Mood = 'gentle' | 'standard' | 'savage';
 
-export interface Commit {
+export interface RawCommit {
   sha: string;
   message: string;
   author: string;
   date: string;
-  score: number;
-  tier: Tier;
-  roast?: string;
 }
 
-export interface RoastResult {
-  sha: string;
-  roast: string;
-  tier: Tier;
+export interface Commit extends RawCommit {
+  score: number;
+  roast?: string;
+  better?: string;
 }
 
 export interface RoastSession {
   id: string;
+  /** "owner/repo", or "@username" for a rap sheet */
   repo: string;
   fetchedAt: string;
   totalCommits: number;
+  offenses: number;
   averageScore: number;
+  mood: Mood;
+  /** true when stored on the server, so the link works for others */
+  shared: boolean;
   commits: Commit[];
-  blazeState: BlazeState;
 }
-
-export type AppStatus = 'idle' | 'fetching' | 'scoring' | 'roasting' | 'done' | 'error';
